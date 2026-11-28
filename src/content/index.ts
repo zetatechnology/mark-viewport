@@ -49,7 +49,11 @@ function main(source: string): void {
 
   const tocNav = el('nav');
   const toc = el('aside', 'mv-toc');
-  toc.append(el('div', 'mv-toc-title', t('toc')), tocNav);
+  const tocAllBtn = el('button', 'mv-toc-all');
+  tocAllBtn.type = 'button';
+  const tocTitle = el('div', 'mv-toc-title');
+  tocTitle.append(el('span', undefined, t('toc')), tocAllBtn);
+  toc.append(tocTitle, tocNav);
 
   const editor = el('textarea', 'mv-editor');
   editor.spellcheck = false;
@@ -95,6 +99,18 @@ function main(source: string): void {
   // ---- Rendering ----
   let headings: HTMLElement[] = [];
   let tocLinks: HTMLAnchorElement[] = [];
+  let tocItems: TocItem[] = [];
+  // Collapsed entries, by heading id, so the state survives re-renders.
+  const collapsed = new Set<string>();
+
+  interface TocItem {
+    id: string;
+    level: number;
+    li: HTMLLIElement;
+    toggle: HTMLButtonElement | null;
+    /** Index of the nearest enclosing entry, or -1. */
+    parent: number;
+  }
 
   function render(src: string): void {
     const { html, title } = renderMarkdown(src, t('frontMatter'));
@@ -111,8 +127,12 @@ function main(source: string): void {
   function buildToc(): void {
     headings = Array.from(article.querySelectorAll<HTMLElement>('h1[id], h2[id], h3[id]'));
     tocLinks = [];
+    tocItems = [];
     const list = el('ul');
-    for (const h of headings) {
+    const stack: number[] = []; // indices of the open ancestors
+    headings.forEach((h, i) => {
+      const level = Number(h.tagName[1]);
+      while (stack.length && tocItems[stack[stack.length - 1]].level >= level) stack.pop();
       const clone = h.cloneNode(true) as HTMLElement;
       clone.querySelectorAll('.mv-anchor').forEach((a) => a.remove());
       const a = el('a', undefined, clone.textContent?.trim() ?? '');
@@ -121,10 +141,61 @@ function main(source: string): void {
       li.append(a);
       list.append(li);
       tocLinks.push(a);
+      tocItems.push({ id: h.id, level, li, toggle: null, parent: stack.length ? stack[stack.length - 1] : -1 });
+      stack.push(i);
+    });
+    // Entries with children get a ▸/▾ toggle.
+    for (const item of tocItems) {
+      if (item.parent < 0) continue;
+      const p = tocItems[item.parent];
+      if (p.toggle) continue;
+      p.toggle = el('button', 'mv-toc-toggle');
+      p.toggle.type = 'button';
+      p.toggle.dataset.id = p.id;
+      p.li.classList.add('mv-toc-parent');
+      p.li.prepend(p.toggle);
+      list.classList.add('mv-toc-tree');
     }
     tocNav.replaceChildren(list);
+    updateCollapse();
     updateActive();
   }
+
+  function updateCollapse(): void {
+    let any = false;
+    for (const item of tocItems) {
+      const p = item.parent >= 0 ? tocItems[item.parent] : null;
+      // Hidden when the parent is hidden or collapsed.
+      item.li.hidden = !!p && (p.li.hidden || collapsed.has(p.id));
+      if (item.toggle) {
+        any = true;
+        const closed = collapsed.has(item.id);
+        item.li.classList.toggle('mv-collapsed', closed);
+        item.toggle.setAttribute('aria-expanded', String(!closed));
+        item.toggle.title = closed ? t('tocExpand') : t('tocCollapse');
+        item.toggle.setAttribute('aria-label', item.toggle.title);
+      }
+    }
+    const anyClosed = tocItems.some((i) => i.toggle && collapsed.has(i.id));
+    tocAllBtn.hidden = !any;
+    tocAllBtn.textContent = anyClosed ? t('tocExpandAll') : t('tocCollapseAll');
+  }
+
+  tocNav.addEventListener('click', (e) => {
+    const btn = (e.target as Element).closest<HTMLButtonElement>('.mv-toc-toggle');
+    if (!btn) return;
+    const id = btn.dataset.id ?? '';
+    if (!collapsed.delete(id)) collapsed.add(id);
+    updateCollapse();
+    updateActive();
+  });
+  tocAllBtn.addEventListener('click', () => {
+    const anyClosed = tocItems.some((i) => i.toggle && collapsed.has(i.id));
+    collapsed.clear();
+    if (!anyClosed) for (const i of tocItems) if (i.toggle) collapsed.add(i.id);
+    updateCollapse();
+    updateActive();
+  });
 
   let ticking = false;
   function updateActive(): void {
@@ -135,6 +206,11 @@ function main(source: string): void {
       else break;
     }
     tocLinks.forEach((a, i) => a.classList.toggle('mv-current', i === idx));
+    // If the current entry is inside a collapsed section, mark the visible
+    // entry that contains it instead.
+    let within = idx;
+    while (within >= 0 && tocItems[within].li.hidden) within = tocItems[within].parent;
+    tocLinks.forEach((a, i) => a.classList.toggle('mv-current-within', i === within && i !== idx));
   }
   window.addEventListener(
     'scroll',
