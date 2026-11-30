@@ -173,12 +173,60 @@ html.mv-active.mv-toc-on .mv-toc {
   line-height: 1.5;
 }
 html.mv-active .mv-toc-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   font-weight: 600;
   color: var(--mv-muted);
   margin: 0 0 8px 8px;
 }
+html.mv-active .mv-toc-all {
+  border: 0;
+  padding: 0 4px;
+  background: none;
+  color: var(--mv-link);
+  font: inherit;
+  font-weight: 400;
+  font-size: 12px;
+  cursor: pointer;
+}
+html.mv-active .mv-toc-all:hover { text-decoration: underline; }
+html.mv-active .mv-toc-all[hidden] { display: none; }
 html.mv-active .mv-toc ul { list-style: none; margin: 0; padding: 0; }
-html.mv-active .mv-toc li { margin: 0; }
+html.mv-active .mv-toc li { margin: 0; position: relative; }
+html.mv-active .mv-toc li[hidden] { display: none; }
+html.mv-active .mv-toc-toggle {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 18px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--mv-muted);
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+}
+/* Chevron: points down when open, right when collapsed. */
+html.mv-active .mv-toc-toggle::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s;
+}
+html.mv-active .mv-toc li.mv-collapsed > .mv-toc-toggle::before { transform: translateX(-1px) rotate(-45deg); }
+html.mv-active .mv-toc-toggle:hover { background: var(--mv-subtle-bg); color: var(--mv-fg); }
+html.mv-active .mv-toc-h2 > .mv-toc-toggle { left: 14px; }
+html.mv-active .mv-toc-h3 > .mv-toc-toggle { left: 30px; }
+html.mv-active .mv-toc a.mv-current-within { color: var(--mv-link); box-shadow: inset 2px 0 0 var(--mv-link); }
 html.mv-active .mv-toc a {
   display: block;
   padding: 3px 8px;
@@ -194,6 +242,10 @@ html.mv-active .mv-toc a.mv-current { background: var(--mv-accent-bg); color: va
 html.mv-active .mv-toc-h1 a { font-weight: 600; }
 html.mv-active .mv-toc-h2 a { padding-left: 20px; }
 html.mv-active .mv-toc-h3 a { padding-left: 36px; color: var(--mv-muted); }
+/* Room for the toggles, once any entry has one (keeps siblings aligned). */
+html.mv-active .mv-toc-tree .mv-toc-h1 > a { padding-left: 22px; }
+html.mv-active .mv-toc-tree .mv-toc-h2 > a { padding-left: 34px; }
+html.mv-active .mv-toc-tree .mv-toc-h3 > a { padding-left: 50px; }
 
 @media (max-width: 900px) {
   html.mv-active.mv-toc-on .mv-layout { display: block; }

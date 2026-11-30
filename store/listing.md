@@ -28,7 +28,7 @@ Mark Viewport は、ブラウザで開いた Markdown ファイル（.md / .mark
 ・コードブロックのシンタックスハイライトとコピーボタン
 ・Mermaid の図（フローチャート、シーケンス図など）と数式（$…$ / $$…$$ を KaTeX で表示）
 ・GitHub のアラート（> [!NOTE] など）と絵文字ショートコード（:tada:）
-・見出しから自動生成される目次サイドバー（現在位置をハイライト）
+・見出しから自動生成される目次サイドバー（現在位置をハイライト、下の階層を折りたたみ可能）
 ・ダークモード（OS の設定に連動、または手動で切り替え）
 ・ローカルファイルを保存すると表示が自動で更新（エディタと並べてプレビューに便利）
 ・ワンクリックで元のテキスト（ソース）表示に切り替え
@@ -54,7 +54,7 @@ Features
 • Syntax highlighting for code blocks, with a copy button
 • Mermaid diagrams (flowcharts, sequence diagrams, and more) and math ($…$ / $$…$$, rendered with KaTeX)
 • GitHub alerts (> [!NOTE] etc.) and emoji shortcodes (:tada:)
-• Table of contents sidebar generated from headings, with the current section highlighted
+• Table of contents sidebar generated from headings, with the current section highlighted and collapsible sub-sections
 • Dark mode (follows your OS, or set it manually)
 • Auto-reloads local files when you save them — handy as a live preview next to your editor
 • One-click toggle to view the original source
